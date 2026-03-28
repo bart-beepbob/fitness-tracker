@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+
+const AUTOSAVE_KEY = "fitness_tracker_active_workout_v1";
 
 const styles = {
   page: {
@@ -261,6 +263,28 @@ export default function FitnessWorkoutTracker() {
   const [exportText, setExportText] = useState("");
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(AUTOSAVE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setWorkout(parsed);
+      }
+    } catch {
+      // ignore invalid autosave
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (workout) {
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(workout));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [workout]);
+
   function showMessage(text) {
     setMessage(text);
     window.setTimeout(() => setMessage(""), 2200);
@@ -376,7 +400,8 @@ export default function FitnessWorkoutTracker() {
   function closeWorkout() {
     setWorkout(null);
     setExportText("");
-    showMessage("Workout gesloten");
+    localStorage.removeItem(AUTOSAVE_KEY);
+    showMessage("Workout afgerond en gewist");
   }
 
   async function copyExport() {
@@ -398,6 +423,7 @@ export default function FitnessWorkoutTracker() {
             Importeer 1 voorgeschreven workout, vul je echte sets in en exporteer daarna 1 JSON bestand voor feedback in je fitness project.
           </div>
           {message ? <div style={{ marginTop: 10, ...styles.badge }}>{message}</div> : null}
+          {workout ? <div style={{ marginTop: 8, ...styles.badge }}>Autosave actief</div> : null}
         </div>
 
         {!workout ? (
@@ -476,7 +502,7 @@ export default function FitnessWorkoutTracker() {
                   Kopieer export
                 </button>
                 <button style={styles.buttonSecondary} onClick={closeWorkout}>
-                  Sluit workout
+                  Workout afronden en wissen
                 </button>
               </div>
             </div>
